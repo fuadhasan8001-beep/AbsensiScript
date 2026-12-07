@@ -18,7 +18,8 @@
 | DUTY_ASSIGNMENTS | dutyId | employeeId, officeId, rentang, approval |
 | DUTY_ASSIGNMENT_APPROVALS | approvalId | dutyId, actorId, decision |
 | ATTENDANCE_ADJUSTMENTS | adjustmentId | attendanceId, before/proposed JSON, status |
-| ATTENDANCES | attendanceId | employeeId, officeId, dutyId, waktu/koordinat check-in/out |
+| ATTENDANCES | attendanceId | employeeId, officeId, dutyId, waktu/koordinat check-in/out, menit terlambat dan pulang cepat |
+| ATTENDANCE_PHOTOS | photoId | attendanceId, employeeId, jenis foto, ID file Drive privat |
 | AUDIT_LOGS | auditId | actorId, action, entity, detailsJson |
 
 Email pengguna harus unik; koordinat valid dalam rentang latitude/longitude; attendance unik per employeeId+date; penugasan perlu waktu akhir setelah waktu mulai. Skema versi awal belum memasang validasi data spreadsheet atau indeks terpisah. Pemisahan MASTER/OPERATIONAL/ATTENDANCE/AUDIT per spreadsheet dan pengarsipan belum diimplementasikan.

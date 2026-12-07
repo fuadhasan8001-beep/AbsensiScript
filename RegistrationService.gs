@@ -69,33 +69,23 @@ const RegistrationService = {
     try {
       const current = DB.by('REGISTRATION_REQUESTS', 'requestId', requestId);
       if (!current || String(current.status).toUpperCase() !== 'PENDING') throw new Error('Permintaan pendaftaran sudah diproses. Muat ulang daftar.');
-      const user = Object.assign({}, payload.user || {}, { email: current.email, status: 'ACTIVE' });
-      if (!['PEGAWAI', 'ADMIN_DESA', 'ADMIN_KECAMATAN'].includes(user.role)) throw new Error('Pilih role akun yang valid.');
-      if (user.role === 'ADMIN_KECAMATAN' && !user.districtId) throw new Error('Pilih kecamatan untuk admin kecamatan.');
-      if (user.role === 'ADMIN_DESA' && !user.villageId) throw new Error('Pilih desa untuk admin desa.');
-      if (user.districtId && !DB.by('KECAMATAN', 'districtId', user.districtId)) throw new Error('Kecamatan tidak ditemukan.');
-      if (user.villageId) {
-        const village = DB.by('DESA', 'villageId', user.villageId);
-        if (!village || (user.districtId && String(village.districtId) !== String(user.districtId))) throw new Error('Desa tidak sesuai dengan kecamatan yang dipilih.');
-      }
-      if (!user.employeeId) {
-        const existingEmployee = DB.rows('EMPLOYEES').find(row => Utils.email(row.email) === Utils.email(current.email));
-        if (existingEmployee) user.employeeId = existingEmployee.employeeId;
-        else {
-          const office = user.officeId && DB.by('OFFICES', 'officeId', user.officeId);
-          if (!office || String(office.status).toUpperCase() !== 'ACTIVE') throw new Error('Pilih kantor penempatan yang aktif untuk membuat profil pegawai.');
-          if (user.role === 'ADMIN_KECAMATAN' && String(office.districtId) !== String(user.districtId)) throw new Error('Kantor yang dipilih tidak sesuai dengan kecamatan admin.');
-          if (user.role === 'ADMIN_DESA' && String(office.villageId) !== String(user.villageId)) throw new Error('Kantor yang dipilih tidak sesuai dengan desa admin.');
-          const employee = EmployeeService.save(context, { employee: { name: current.name, email: current.email, primaryOfficeId: office.officeId, status: 'ACTIVE' } });
-          user.employeeId = employee.employeeId;
-        }
-      }
-      const saved = UserService.userSave(context, { user });
+      const fixed = fixedOrganization_();
+      const email = Utils.email(current.email);
+      const existing = DB.rows('USERS').find(row => Utils.email(row.email) === email) || null;
+      const employee = DB.rows('EMPLOYEES').find(row => Utils.email(row.email) === email) || null;
+      const now = Utils.iso(Utils.now());
+      const user = {
+        userId: existing?.userId || Utils.id('usr'), email, role: 'PEGAWAI', status: 'ACTIVE',
+        employeeId: employee?.employeeId || '', districtId: fixed.district.districtId, villageId: fixed.village.villageId,
+        createdAt: existing?.createdAt || now, updatedAt: now
+      };
+      if (existing) DB.update('USERS', 'userId', user.userId, user);
+      else DB.append('USERS', user);
       DB.update('REGISTRATION_REQUESTS', 'requestId', requestId, {
         status: 'APPROVED', reviewedAt: Utils.iso(Utils.now()), reviewedBy: context.id, decisionNote: ''
       });
-      AuditService.log(context, 'REGISTRATION_APPROVED', 'REGISTRATION_REQUESTS', requestId, { email: current.email, role: saved.role });
-      return saved;
+      AuditService.log(context, 'REGISTRATION_APPROVED', 'REGISTRATION_REQUESTS', requestId, { email, role: user.role });
+      return user;
     } finally {
       lock.releaseLock();
     }

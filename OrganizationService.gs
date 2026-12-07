@@ -1,1 +1,36 @@
-const OrganizationService={list(c,p){Access.requireRole(c,['SUPER_ADMIN','ADMIN_KECAMATAN','ADMIN_DESA']);const districts=DB.rows('KECAMATAN').filter(d=>c.role==='SUPER_ADMIN'||String(d.districtId)===String(c.districtId));const villages=DB.rows('DESA').filter(v=>c.role==='SUPER_ADMIN'||(c.role==='ADMIN_DESA'?String(v.villageId)===String(c.villageId):String(v.districtId)===String(c.districtId)));return {districts,villages};},save(c,p){Access.requireRole(c,['SUPER_ADMIN','ADMIN_KECAMATAN']);const kind=p.kind, d=p.record||{};if(kind==='district'){Access.requireRole(c,['SUPER_ADMIN']);const id=d.districtId||Utils.id('dist'),x={districtId:id,name:Utils.clean(d.name,120),code:Utils.clean(d.code,30),status:d.status||'ACTIVE'};if(!x.name)throw new Error('Nama kecamatan wajib diisi.');d.districtId?DB.update('KECAMATAN','districtId',id,x):DB.append('KECAMATAN',x);AuditService.log(c,'DISTRICT_SAVE','KECAMATAN',id,{});return x;}if(kind==='village'){const districtId=d.districtId||c.districtId;if(c.role!=='SUPER_ADMIN'&&String(districtId)!==String(c.districtId))throw new Error('Kecamatan di luar kewenangan.');const id=d.villageId||Utils.id('vil'),x={villageId:id,districtId,name:Utils.clean(d.name,120),code:Utils.clean(d.code,30),status:d.status||'ACTIVE'};if(!x.name)throw new Error('Nama desa wajib diisi.');d.villageId?DB.update('DESA','villageId',id,x):DB.append('DESA',x);AuditService.log(c,'VILLAGE_SAVE','DESA',id,{});return x;}throw new Error('Jenis data organisasi tidak dikenal.');}};
+const FIXED_DISTRICT_CODE = '3504100';
+const FIXED_DISTRICT_NAME = 'BOYOLANGU';
+const FIXED_VILLAGE_CODE = '3504100002';
+const FIXED_VILLAGE_NAME = 'KENDALBULUR';
+
+/** Ensure the single supported district and village exist in the spreadsheet. */
+function fixedOrganization_() {
+  let district = DB.rows('KECAMATAN').find(x =>
+    String(x.code).trim() === FIXED_DISTRICT_CODE || String(x.name).trim().toUpperCase() === FIXED_DISTRICT_NAME
+  );
+  if (!district) {
+    district = { districtId:FIXED_DISTRICT_CODE, name:FIXED_DISTRICT_NAME, code:FIXED_DISTRICT_CODE, status:'ACTIVE' };
+    DB.append('KECAMATAN', district);
+  }
+  let village = DB.rows('DESA').find(x => String(x.districtId) === String(district.districtId) &&
+    (String(x.code).trim() === FIXED_VILLAGE_CODE || String(x.name).trim().toUpperCase() === FIXED_VILLAGE_NAME)
+  );
+  if (!village) {
+    village = { villageId:FIXED_VILLAGE_CODE, districtId:district.districtId, name:FIXED_VILLAGE_NAME, code:FIXED_VILLAGE_CODE, status:'ACTIVE' };
+    DB.append('DESA', village);
+  }
+  return { district, village };
+}
+
+const OrganizationService = {
+  list(c) {
+    Access.requireRole(c, ['SUPER_ADMIN', 'ADMIN_KECAMATAN', 'ADMIN_DESA']);
+    const fixed = fixedOrganization_();
+    return { districts:[fixed.district], villages:[fixed.village] };
+  },
+
+  save(c) {
+    Access.requireRole(c, ['SUPER_ADMIN', 'ADMIN_KECAMATAN']);
+    throw new Error('Wilayah aplikasi sudah ditetapkan ke Desa Kendalbulur, Kecamatan Boyolangu.');
+  }
+};

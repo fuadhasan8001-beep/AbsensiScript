@@ -38,10 +38,11 @@ function seedTulungagungDummyData() {
   const employeeIds = new Set(employees.map(x=>String(x.employeeId)));
   const emails = new Set(users.map(x=>String(x.email).toLowerCase()));
   const pending = { KECAMATAN:[], DESA:[], OFFICES:[], EMPLOYEES:[], USERS:[] };
-  TULUNGAGUNG_SEED_DISTRICTS.forEach(([districtId, name, villageList]) => {
+  const fixedVillageOnly = [['3504100','BOYOLANGU','KENDALBULUR']];
+  fixedVillageOnly.forEach(([districtId, name, villageList]) => {
     if (!districtIds.has(districtId)) { pending.KECAMATAN.push({districtId,name,code:districtId,status:'ACTIVE'}); counts.kecamatan++; }
     villageList.split('|').forEach((villageName,index) => {
-      const villageId = districtId + String(index+1).padStart(3,'0');
+      const villageId = villageName === 'KENDALBULUR' ? '3504100002' : districtId + String(index+1).padStart(3,'0');
       if (!villageIds.has(villageId)) { pending.DESA.push({villageId,districtId,name:villageName,code:villageId,status:'ACTIVE'}); counts.desa++; }
     });
     const officeId = 'DUMMY-OFF-'+districtId;
@@ -56,5 +57,5 @@ function seedTulungagungDummyData() {
     });
   });
   Object.keys(pending).forEach(tableName=>DB.appendMany(tableName,pending[tableName]));
-  return { message:'Data dummy Tulungagung selesai ditambahkan. Penulisan dilakukan per tabel dalam batch; fungsi aman dijalankan ulang.', counts, totalDesa:TULUNGAGUNG_SEED_DISTRICTS.reduce((n,d)=>n+d[2].split('|').length,0) };
+  return { message:'Data wilayah tetap Boyolangu dan Kendalbulur selesai ditambahkan. Penulisan dilakukan per tabel dalam batch; fungsi aman dijalankan ulang.', counts, totalDesa:fixedVillageOnly.reduce((n,d)=>n+d[2].split('|').length,0) };
 }

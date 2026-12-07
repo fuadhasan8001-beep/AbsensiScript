@@ -72,6 +72,14 @@ footer a:hover { text-decoration: underline; }
 .registration-card input { width: 100%; margin-bottom: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
 .registration-card .btn { margin-top: 4px; }
 .registration-switch { display: block; margin: 12px auto 0; }
+.gps-setting { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 18px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: #f8fafc; cursor: pointer; }
+.gps-setting span { display: grid; gap: 4px; }
+.gps-setting small { color: var(--muted); font-size: 11px; }
+.gps-setting input { position: relative; flex: 0 0 40px; width: 40px; height: 22px; margin: 0; appearance: none; border-radius: 999px; background: #cbd5e1; cursor: pointer; transition: background .16s; }
+.gps-setting input::before { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; content: ''; transition: transform .16s; }
+.gps-setting input:checked { background: var(--blue); }
+.gps-setting input:checked::before { transform: translateX(18px); }
+.gps-setting input:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
 .danger-text { color: var(--red); }
 
 .page-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin: 1px 0 23px; }
@@ -146,8 +154,158 @@ tbody tr:hover { background: #f8fbff; }
 .hero-status { color: #bfdbfe; font-size: 11px; }
 .punch-card { max-width: 430px; padding: 17px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); box-shadow: var(--shadow); }
 .punch-card .btn { flex: 1; }
+.attendance-radio-group { display: grid; gap: 8px; margin: 0 0 13px; padding: 0; border: 0; }
+.attendance-radio { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); cursor: pointer; }
+.attendance-radio input { width: 18px; height: 18px; margin: 0; accent-color: var(--blue); }
+.attendance-radio:has(input:checked) { border-color: var(--blue); background: #eff6ff; }
+.attendance-radio:has(input:disabled) { color: var(--muted); background: #f8fafc; cursor: not-allowed; }
 .punch-clock { margin: 5px 0 12px; color: var(--navy); font: 800 27px Manrope, sans-serif; }
 .row { display: flex; gap: 8px; }
+
+.attendance-photo-modal .modal {
+  width: min(760px, 100%);
+  padding: 26px;
+}
+.attendance-photo-modal .modal-head {
+  margin-bottom: 18px;
+}
+.attendance-photo-modal .modal-head h2 {
+  font-size: 27px;
+  line-height: 1.2;
+}
+.attendance-camera-warning {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 22px 18px;
+  border: 4px solid #facc15;
+  border-radius: 20px;
+  background: #fffef7;
+  color: #9a3d13;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.45;
+}
+.attendance-camera-warning .warning-icon {
+  flex: 0 0 auto;
+  font-size: 28px;
+}
+.attendance-camera-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 0 0 18px;
+  flex-wrap: wrap;
+}
+.attendance-camera-actions .btn {
+  min-height: 52px;
+  padding: 12px 22px;
+  border-radius: 999px;
+  font-size: 15px;
+}
+.attendance-camera-actions .attendance-file-btn {
+  min-width: 155px;
+  border: 0;
+  background: #d97706;
+  color: #fff;
+  box-shadow: 0 8px 18px #d9770620;
+}
+.attendance-camera-status {
+  min-height: 24px;
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+  text-align: center;
+}
+.attendance-camera-status.ready {
+  color: #15803d;
+  font-weight: 700;
+}
+.attendance-live-wrap {
+  position: relative;
+  display: none;
+  overflow: hidden;
+  width: 100%;
+  max-height: 360px;
+  margin: 0 0 18px;
+  border-radius: 16px;
+  background: #111827;
+  aspect-ratio: 4 / 3;
+}
+.attendance-live-wrap.active {
+  display: block;
+}
+.attendance-live-wrap video,
+.attendance-photo-preview {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 360px;
+  border-radius: 16px;
+  background: #111827;
+  object-fit: cover;
+}
+.attendance-photo-preview {
+  aspect-ratio: 4 / 3;
+  margin: 0 0 18px;
+  object-fit: contain;
+}
+.attendance-photo-preview[hidden] {
+  display: none;
+}
+.attendance-live-controls {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.attendance-live-controls .btn {
+  border: 0;
+  background: #fff;
+  color: #172554;
+  box-shadow: 0 6px 18px #0003;
+}
+.attendance-gps-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 78px;
+  margin: 18px 0 20px;
+  border: 2px solid #bfdbfe;
+  border-radius: 18px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 800;
+}
+.attendance-gps-card.locating {
+  color: #475569;
+  border-color: #dbe3ef;
+  background: #f8fafc;
+}
+.attendance-admin-bypass { display: flex; flex-direction: row; align-items: center; gap: 9px; cursor: pointer; }
+.attendance-admin-bypass input[type="checkbox"] { width: 16px; height: 16px; padding: 0; accent-color: var(--blue); }
+.attendance-gps-card.error {
+  color: #b91c1c;
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+.attendance-submit-wide {
+  width: 100%;
+  min-height: 76px;
+  border-radius: 22px;
+  background: #2563eb;
+  font-size: 22px;
+  box-shadow: 0 12px 24px #2563eb24;
+}
 
 .login-screen { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; overflow-y: auto; padding: 20px; background: #f1f5f9; }
 .hidden { display: none !important; }
@@ -211,6 +369,14 @@ tbody tr:hover { background: #f8fbff; }
   .modal { width: 100%; max-height: 88vh; padding: 20px 17px calc(20px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; }
   .modal-foot { position: sticky; bottom: -20px; padding: 13px 0 4px; background: #fff; }
   .toast { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); left: 12px; max-width: none; text-align: center; }
+  .attendance-photo-modal .modal { width: 100%; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); }
+  .attendance-photo-modal .modal-head h2 { font-size: 22px; }
+  .attendance-camera-warning { gap: 8px; padding: 16px 12px; border-width: 3px; border-radius: 16px; font-size: 14px; }
+  .attendance-camera-warning .warning-icon { font-size: 24px; }
+  .attendance-camera-actions { gap: 8px; }
+  .attendance-camera-actions .btn { min-height: 48px; }
+  .attendance-gps-card { min-height: 66px; margin: 14px 0 16px; border-radius: 14px; font-size: 16px; }
+  .attendance-submit-wide { min-height: 64px; border-radius: 16px; font-size: 18px; }
 }
 @media (max-height: 760px) { .login-screen { align-content: start; padding-top: max(14px, env(safe-area-inset-top)); padding-bottom: max(14px, env(safe-area-inset-bottom)); } }
 @media (max-width: 440px) {

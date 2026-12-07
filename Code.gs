@@ -13,6 +13,11 @@ function doGet() {
     authDomain: prop_('FIREBASE_AUTH_DOMAIN', false) || '',
     projectId: prop_('FIREBASE_PROJECT_ID', false) || ''
   };
+  template.attendanceConfig = {
+    latitude: APP.ATTENDANCE_LATITUDE,
+    longitude: APP.ATTENDANCE_LONGITUDE,
+    radiusM: APP.ATTENDANCE_RADIUS_M
+  };
 
   return template
     .evaluate()
@@ -22,6 +27,11 @@ function doGet() {
 
 /** Memasukkan isi file HTML parsial ke template Index. */
 function include(name) {
+  if (name === 'Scripts') {
+    return ['Scripts', 'Scripts2', 'Scripts3', 'Scripts4', 'Scripts5', 'Scripts6'].map(function (file) {
+      return HtmlService.createHtmlOutputFromFile(file).getContent();
+    }).join('\n');
+  }
   return HtmlService.createHtmlOutputFromFile(name).getContent();
 }
 
@@ -233,6 +243,9 @@ const Router = {
       attendanceToday: function () {
         return AttendanceService.today(context);
       },
+      attendanceConfig: function () {
+        return { gpsEnforced:gpsEnforced_() };
+      },
       attendanceHistory: function () {
         return AttendanceService.history(context, payload);
       },
@@ -312,6 +325,9 @@ const Router = {
       },
       settings: function () {
         return UserService.settings(context);
+      },
+      settingsSave: function () {
+        return UserService.settingsSave(context, payload);
       },
       userList: function () {
         return UserService.userList(context);

@@ -1,20 +1,37 @@
 const ScheduleService = {
+  normalize_(schedule) {
+    if (!schedule) return schedule;
+    const normalized = { ...schedule };
+    // Convert the original application defaults to the new standard schedule.
+    if (normalized.workStart === '08:00' && normalized.workEnd === '16:00') normalized.workEnd = APP.WORK_END;
+    if (normalized.checkInStart === '06:00' && normalized.checkInEnd === '09:00') {
+      normalized.checkInStart = '00:00';
+      normalized.checkInEnd = '23:59';
+    }
+    if (normalized.checkOutStart === '15:00' && normalized.checkOutEnd === '23:00') {
+      normalized.checkOutStart = '00:00';
+      normalized.checkOutEnd = '23:59';
+    }
+    return normalized;
+  },
+
   list(c) {
     const offices = new Map(DB.rows('OFFICES').map(o => [String(o.officeId), o]));
     return DB.rows('WORK_SCHEDULES').filter(s => {
       const office = offices.get(String(s.officeId));
       return office && Access.officeScope(c, office);
-    });
+    }).map(s => this.normalize_(s));
   },
 
   forOffice(id) {
     const cache = CacheService.getScriptCache(), key = 'schedule:' + id, hit = cache.get(key);
-    if (hit) return JSON.parse(hit);
+    if (hit) return this.normalize_(JSON.parse(hit));
     const schedule = DB.rows('WORK_SCHEDULES').find(s =>
       String(s.officeId) === String(id) && String(s.status).toUpperCase() === 'ACTIVE'
     );
-    if (schedule) cache.put(key, JSON.stringify(schedule), APP.CACHE_SECONDS);
-    return schedule;
+    const normalized = this.normalize_(schedule);
+    if (normalized) cache.put(key, JSON.stringify(normalized), APP.CACHE_SECONDS);
+    return normalized;
   },
 
   save(c, p) {
@@ -29,9 +46,9 @@ const ScheduleService = {
     if (!office || !Access.officeScope(c, office)) throw new Error('Kantor di luar kewenangan.');
     const days = String(d.days || '1,2,3,4,5').split(',').map(x => x.trim());
     const time = value => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(value || ''));
-    const checkInStart = d.checkInStart || '06:00', checkInEnd = d.checkInEnd || '09:00';
-    const checkOutStart = d.checkOutStart || '15:00', checkOutEnd = d.checkOutEnd || '23:00';
-    const workStart = d.workStart || '08:00', workEnd = d.workEnd || '16:00';
+    const checkInStart = d.checkInStart || '00:00', checkInEnd = d.checkInEnd || '23:59';
+    const checkOutStart = d.checkOutStart || '00:00', checkOutEnd = d.checkOutEnd || '23:59';
+    const workStart = d.workStart || APP.WORK_START, workEnd = d.workEnd || APP.WORK_END;
     if (!days.length || days.some(x => !/^[1-7]$/.test(x)) || new Set(days).size !== days.length) {
       throw new Error('Hari kerja harus berisi angka unik 1 sampai 7.');
     }

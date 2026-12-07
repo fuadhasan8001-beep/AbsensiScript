@@ -1,0 +1,188 @@
+# Manual Book Sistem Absensi Instansi
+
+> *Dokumen ini menyediakan panduan lengkap bagi setiap role dalam sistem absensi instansi ini. Setiap section menjelaskan peran, izin, serta langkah-langkah operasi yang relevan.*
+
+---
+
+## 1. Ringkasan Sistem
+
+- **Teknologi:** Google Apps Script (V8), Google Sheets, Firebase Authentication, validasi lokasi GPS.
+- **Zona waktu:** Asia/Jakarta.
+- **Status:** Versi pengembangan (belum rilis produksi); fitur masih diuji dan mungkin perlu penyesuaian konfigurasi Firebase/Google Cloud.
+- **Akses:** Aplikasi web responsif; login melalui akun Google atau username/password Firebase.
+
+### 1.1. Role yang Tersedia
+
+| Role | Keterangan |
+|------|------------|
+| **SUPER_ADMIN** | Administrator tingkat atas; memiliki akses penuh ke seluruh data dan pengaturan sistem. |
+| **ADMIN_KECAMATAN** | Administrator kecamatan; dapat mengelola data wilayah, kantor, pegawai, jadwal, dan persetujuan within kecamatan. |
+| **ADMIN_DESA** | Administrator desa; dapat mengelola data desa, kantor, pegawai, jadwal, dan persetujuan within desa. |
+| **PEGAWAI** | Pegawai/instansi; dapat absen GPS, melihat dashboard, riwayat, dan mengajukan koreksi. |
+
+---
+
+## 2. Memulai (Getting Started)
+
+### 2.1. Login
+
+1. Buka URL deployment aplikasi (biasanya `script.google.com/...`).
+2. Pilih **Masuk dengan Google** atau masuk menggunakan username/password Firebase.
+3. Setelah login, dashboard akan menampilkan nama pengguna dan role di kanan atas (icon user-chip).
+
+### 2.2. Registrasi Akun Baru (Hanya untuk SUPER_ADMIN)
+
+1. SUPER_ADMIN pergi ke menu **Pengaturan** → **Persetujuan Akun**.
+2. Masukkan email pendaftar dan pilih role yang sesuai (PEGAWAI, ADMIN_DESA, ADMIN_KECAMATAN).
+3. Isi wilayah/pegawai jika diperlukan (kecamatan untuk ADMIN_KECAMATAN, desa untuk ADMIN_DESA).
+4. Klik **Setujui**; akun akan berstatus ACTIVE setelah persetujuan.
+
+*Catatan: Jangan berikan role SUPER_ADMIN melalui permintaan pendaftaran.*
+
+---
+
+## 3. Panduan per Role
+
+### 3.1. SUPER_ADMIN
+
+**Wewenang Utama:**
+- Membuat akun SUPER_ADMIN pertama (melalui Script Property `FIRST_SUPER_ADMIN_EMAIL` dan fungsi `createFirstSuperAdmin()`).
+- Mengelola seluruh data: pegawai, kantor, kecamatan, desa, jadwal, kalender libur.
+- Menetapkan role dan wilayah untuk akun baru melalui menu **Persetujuan Akun**.
+- Melihat audit log, ekspor laporan CSV/PDF, dan konfigurasi sistem.
+- Menonaktifkan/aktifkan akun, mereset password Firebase (melalui konsol Firebase).
+
+**Menu & Fungsi:**
+| Menu | Deskripsi |
+|------|-----------|
+| **Data Pegawai** | Tambah, edit, nonaktifkan data pegawai (melampirkan email, NIP, kantor). |
+| **Data Kantor** | Daftar kantor, set lokasi GPS (latitude/longitude), radius kehadiran. |
+| **Kecamatan & Desa** | Buat/edit kecamatan dan desa; assign ke region. |
+| **Jadwal & Libur** | Buat jadwal kerja, libur bersama, cuti. |
+| **Pengaturan** | Konfigurasi aplikasi (zona waktu, akurasi GPS, pengaturan email). |
+| **Audit Log** | Riwayat perubahan data (siapa, kapan, apa). |
+| **Laporan** | Export riwayat absensi, laporan kehadiran, CSV/PDF. |
+
+**Langkah Operational Khusus:**
+1. **Membuat akun pegawai baru:** Buka menu **Data Pegawai** → **Simpan**; isi form (email lowercase, role PEGAWAI, status ACTIVE, kantor terkait). Sistem akan otomatis membuat akun PEGAWAI di Firebase.
+2. **Menetapkan role admin wilayah:** Buka **Persetujuan Akun**, pilih email, tetapkan role `ADMIN_KECAMATAN` atau `ADMIN_DESA` serta wilayah (districtId / villageId). Simpan; admin akan dapat akses data wilayah masing-masing.
+3. **Melihat/mengecek laporan:** Di menu **Laporan**, filter per role/tanggal, lalu ekspor.
+
+---
+
+### 3.2. ADMIN_KECAMATAN
+
+**Wewenang Utama:**
+- Mengelola data Kecamatan (sudah ada; hanya view/edit jika dibuat).
+- Mengelola data Desa di bawah kecamatan.
+- Mengelola data Kantor dan Pegawai.
+- Menyetujui/menolak pengajuan absensi, tugas, koreksi dari pegawai di wilayah.
+- Melihat laporan dan absensi untuk wilayah kecamatan.
+
+**Menu & Fungsi:**
+| Menu | Deskripsi |
+|------|-----------|
+| **Data Pegawai** | Lihat/ filter pegawai di kecamatan; nonaktifkan/aktifkan. |
+| **Data Kantor** | Lihat kantor; edit lokasi/radius jika diperlukan. |
+| **Kecamatan & Desa** | View data; assign/modify jika izinkan. |
+| **Jadwal & Libur** | View jadwal kerja libur; edit jika role memungkinkan. |
+| **Persetujuan** | Tangani pengajuan absensi, tugas, koreksi dari pegawai. |
+| **Laporan** | Filter sesuai kecamatan; ekspor CSV/PDF. |
+
+**Langkah Operasional Khusus:**
+1. **Melihat daftar pegawai:** Menu **Data Pegawai** → filter role `PEGAWAI` dan kecamatan `c.role === 'ADMIN_KECAMATAN'`. Dapat melihat NIP, status, kantor.
+2. **Menyetujui absen harian:** Masuk ke menu **Persetujuan** → daftar check‑in/check‑out hari ini. Klik **Setujui** atau **tolak** dengan alasan (jika perlu).
+3. **Mengelola jadwal:** Menu **Jadwal & Libur** → Tambah/jadwal kerja atau libur bersama; simpan. Jadwal akan tampil di dashboard pegawai.
+4. **Melihat laporan:** Menu **Laporan** → pilih rentang tanggal & role `PEGAWAI`; hasil bisa diekspor.
+
+---
+
+### 3.3. ADMIN_DESA
+
+**Wewenang Utama:**
+- Mirip dengan ADMIN_KECAMATAN tetapi berlaku untuk level desa.
+- Mengelola data desa, kantor, pegawai di bawah desa.
+- Menyetujui/menolak pengajuan dari pegawai desa.
+
+**Menu & Fungsi:** Sama seperti ADMIN_KECAMATAN, namun data difilter berdasarkan `villageId` yang dimiliki.
+
+**Langkah Operasional Khusus:**
+1. **Melihat pegawai desa:** Menu **Data Pegawai** → filter role `PEGAWAI` + `villageId` sesuai dengan admin desa.
+2. **Menyetujui pengajuan:** Menu **Persetujuan** → filter pengajuan hari ini untuk desa; setujui/tolak.
+3. **Laporan desa:** Menu **Laporan** → filter desa; ekspor.
+
+---
+
+### 3.4. PEGAWAI
+
+**Wewenang Utama:**
+- Absensi GPS harian (check‑in/check‑out) sesuai jadwal dan kantor.
+- Melihat dashboard singkat: hari ini, jadwal, status absen.
+- Melihat riwayat absensi sendiri.
+- Mengajukan koreksi atau pengajuan cuti/tugas jika perlu.
+- Mengedit profil (photo, nama) jika diizinkan.
+
+**Menu & Fungsi:**
+| Menu | Deskripsi |
+|------|-----------|
+| **Dashboard** | Ringkasan hari ini: tanggal, jadwal, status absen, akurasi GPS. |
+| **Absen** | Tombol **Check‑in** dan **Check‑out** (aktif hanya pada jadwal dan radius kantor). |
+| **Riwayat** | Lihat history absen mingguan/bulanan; filter per tanggal. |
+| **Profil** | Lihat/ edit nama, foto (avatar), email (hanya baca‑saja untuk kebanyakan). |
+| **Pengajuan** | Ajukan cuti, tugas ke kantor lain, atau koreksi absen (butuh persetujuan admin). |
+| **Pengaturan** | Pilih zona waktu, akurasi GPS (opsional). |
+
+**Langkah Operasional Khusus:**
+1. **Check‑in harian:**
+   - Pastikan GPS aktif dan akurasi < nilai maksimum (biasanya 30–50 m).
+   - Buka menu **Absen** → klik **Check‑in**. Sistem akan mencatat lokasi (lat/long) dan waktu.
+   - Jika di luar radius kantor, akan muncul peringatan.
+2. **Check‑out harian:** Mirip dengan check‑in; klik **Check‑out** pada jadwal akhir hari.
+3. **Melihat riwayat:** Pergi ke **Riwayat** → pilih rentang tanggal; dapat di‑export jika perlu (melalui admin).
+4. **Pengajuan cuti/tugas:** Menu **Pengajuan** → pilih jenis (CUTI, TUGAS), isi tanggal, keterangan, kirim. Admin (kecamatan/desa/SUPER_ADMIN) akan menerima notifikasi untuk menyetujui.
+5. **Koreksi absen:** Jika absen salah lokasi/waktu, bisa **Ajukan Koreksi** di menu **Pengajuan**; aliri admin untuk disetujui.
+
+---
+
+## 4. Fitur Umum (Semua Role)
+
+- **GPS & Validasi Lokasi:** Setiap check‑in/out diverifikasi dengan koordinat kantor yang terdaftar dan radius (default 15 meter, bisa diatur oleh admin).
+- **Dashboard Ringkas:** Setiap login akan menampilkan nama, role, dan status hari ini di header.
+- **Notifikasi:** Sistem mengirim notifikasi (via toast di UI) untuk absen berhasil, ditolak, atau butuh tindakan.
+- **Ekspor Laporan:** Dari menu **Laporan**, dapat diekspor sebagai CSV atau print ke PDF.
+- **Audit Log:** Setiap perubahan data (tambah/edit/ Hapus) tercatat di menu **Audit Log** (hanya untuk role admin).
+- **Bantuan & Troubleshooting:** Lihat file `TROUBLESHOOTING.md` di dalam proyek untuk masalah umum (GPS tidak terdeteksi, radius terlalu kecil, akun tidak aktif).
+
+---
+
+## 5. Pertanyaan yang Sering Diajukan (FAQ)
+
+| Pertanyaan | Jawaban |
+|------------|---------|
+| *GPS saya tidak terdeteksi.* | Pastikan browser di‑HTTPS, izin lokasi diaktifkan, dan akurasi GPS perangkat di bawah batas maksimum (lihat pengaturan aplikasi). |
+| *Saya lupa password Firebase.* | Hanya SUPER_ADMIN yang dapat mereset melalui konsol Firebase Authentication > Users. |
+| *Bagaimana cara mengganti role akun?* | Hanya SUPER_ADMIN melalui menu **Persetujuan Akun** dapat mengubah role dan wilayah. |
+| *Laporan CSV kosong.* | Pastikan filter tanggal & role yang dipilih mencakup data yang ada; coba ekspor rentang yang lebih luas. |
+| *Apa bedaan antara ADMIN_KECAMATAN dan ADMIN_DESA?*| Lingkup wilayah: kecamatan mencakup banyak desa; admin desa hanya mengelola data di bawah desa masing‑masing. |
+
+---
+
+## 6. Referensi & File Pendukung
+
+- **INSTALLATION.md** – Panduan penginstalan & konfigurasi awal.
+- **ARCHITECTURE.md** – Struktur komponen & alur data.
+- **DATABASE_SCHEMA.md** – Skema tabel database (USERS, EMPLOYEES, OFFICES, KEcamatan, DESA, dll.).
+- **USER_GUIDE.md** – Panduan singkat untuk pegawai (sudah ada).
+- **ADMIN_GUIDE.md** – Panduan admin (sudah ada).
+- **TROUBLESHOOTING.md** – Masalah umum & solusi.
+
+---
+
+## 7. Catatan Akhir
+
+- Dokumen ini dibuat berdasarkan versi terkini kode di repositori `/home/fuad-hasan/Projects/AbsensiScript` (Nov 2026).
+- Fitur dan izin bisa berubah seiring pengembangan aplikasi; selalu merujuk pada dokumentasi terbaru di dalam proyek.
+- Untuk pertanyaan teknis atau pelaporan bug, hubungi administrator sistem atau buka issue di repo Git.
+
+---
+*Manual ini disiapkan untuk digunakan sebagai referensi operasional oleh seluruh stakeholder sistem absensi instansi ini.*
